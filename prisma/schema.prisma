@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  MANAGER
+  COUNTER
+  WAITER
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  username      String?  @unique
+  email         String   @unique @default("admin@pos.local")
+  emailVerified Boolean  @default(false)
+  image         String?
+  pin           String?  @unique // 4-digit PIN used by waiters for mobile login
+  employeeId    String?
+  phoneNumber   String?
+  password      String?
+  shift         String?
+  role          UserRole
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  orders            Order[]
+  auditLogs         AuditLog[]
+  deliveredItems    OrderItem[]
+  paymentsCreated   Payment[]   @relation("InitiatedBy")
+  paymentsConfirmed Payment[]   @relation("ConfirmedBy")
+  sessions          Session[]
+  accounts          Account[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+}
+
+model Table {
+  id             String      @id @default(uuid())
+  number         Int         @unique
+  capacity       Int
+  status         TableStatus @default(AVAILABLE)
+  currentOrderId String?     @unique // Link to the active order
+  currentOrder   Order?      @relation("CurrentTableOrder", fields: [currentOrderId], references: [id])
+  orders         Order[]     @relation("TableOrders")
+
+  @@index([status])
+}
+
+enum OrderStatus {
+  PENDING
+  COOKING
+  READY
+  COMPLETED
+}
+
+enum OrderType {
+  DINE_IN
+  PARCEL
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+}
+
+model Order {
+  id            String        @id @default(uuid())
+  tableId       String?
+  table         Table?        @relation("TableOrders", fields: [tableId], references: [id])
+  currentTable  Table?        @relation("CurrentTableOrder")
+  waiterId      String
+  waiter        User          @relation(fields: [waiterId], references: [id])
+  status        OrderStatus   @default(PENDING)
+  type          OrderType
+  totalAmount   Float         @default(0)
+  createdAt     DateTime      @default(now())
+  completedAt   DateTime?
+  paymentStatus PaymentStatus @default(PENDING)
+
+  items     OrderItem[]
+  payments  Payment[]
+  auditLogs AuditLog[]
+
+  @@index([tableId])
+  @@index([waiterId])
+  @@index([status])
+}
+
+enum OrderItemStatus {
+  PENDING
+  COOKING
+  READY
+  DELIVERED
+}
+
+model OrderItem {
+  id          String          @id @default(uuid())
+  orderId     String
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId  String
+  menuItem    MenuItem        @relation(fields: [menuItemId], references: [id])
+  quantity    Int
+  price       Float
+  status      OrderItemStatus @default(PENDING)
+  notes       String?
+  createdAt   DateTime        @default(now())
+  deliveredAt DateTime?
+  deliveredBy String?
+  waiter      User?           @relation(fields: [deliveredBy], references: [id])
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model MenuItem {
+  id              String      @id @default(uuid())
+  name            String
+  price           Float
+  category        String
+  preparationTime Int // minutes
+  isAvailable     Boolean     @default(true)
+  orderItems      OrderItem[]
+}
+
+enum AuditAction {
+  CREATE_ORDER
+  MODIFY_ORDER
+  DELIVER_ITEM
+  PAYMENT_INIT
+  PAYMENT_CONFIRM
+  MANAGE_ADMIN
+  MANAGE_WAITER
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  action    AuditAction
+  orderId   String?
+  order     Order?      @relation(fields: [orderId], references: [id])
+  details   Json // Track old vs new values
+  timestamp DateTime    @default(now())
+
+  @@index([userId])
+  @@index([orderId])
+  @@index([timestamp])
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id])
+  amount      Float
+  method      PaymentMethod
+  status      PaymentStatus @default(PENDING)
+  initiatedBy String
+  initiator   User          @relation("InitiatedBy", fields: [initiatedBy], references: [id])
+  confirmedBy String?
+  confirmator User?         @relation("ConfirmedBy", fields: [confirmedBy], references: [id])
+  createdAt   DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([initiatedBy])
+}
