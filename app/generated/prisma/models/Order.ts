@@ -690,6 +690,7 @@ export type OrderCreateOrConnectWithoutWaiterInput = {
 
 export type OrderCreateManyWaiterInputEnvelope = {
   data: Prisma.OrderCreateManyWaiterInput | Prisma.OrderCreateManyWaiterInput[]
+  skipDuplicates?: boolean
 }
 
 export type OrderUpsertWithWhereUniqueWithoutWaiterInput = {
@@ -795,6 +796,7 @@ export type OrderCreateOrConnectWithoutTableInput = {
 
 export type OrderCreateManyTableInputEnvelope = {
   data: Prisma.OrderCreateManyTableInput | Prisma.OrderCreateManyTableInput[]
+  skipDuplicates?: boolean
 }
 
 export type OrderUpsertWithoutCurrentTableInput = {
@@ -2005,6 +2007,7 @@ export type OrderCreateManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * The data used to create many Orders.
    */
   data: Prisma.OrderCreateManyInput | Prisma.OrderCreateManyInput[]
+  skipDuplicates?: boolean
 }
 
 /**
@@ -2023,6 +2026,7 @@ export type OrderCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extension
    * The data used to create many Orders.
    */
   data: Prisma.OrderCreateManyInput | Prisma.OrderCreateManyInput[]
+  skipDuplicates?: boolean
   /**
    * Choose, which related nodes to fetch as well
    */

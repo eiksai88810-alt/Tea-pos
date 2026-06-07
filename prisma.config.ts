@@ -7,6 +7,6 @@ export default defineConfig({
     url: env("DATABASE_URL"),
   },
   migrations: {
-    seed: "tsx prisma/seed.ts",
+    seed: "node node_modules/tsx/dist/cli.mjs prisma/seed.ts",
   },
 });
