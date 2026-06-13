@@ -83,7 +83,7 @@ export function AdminLogin({ onAuthenticated }: AdminLoginProps) {
                 <Shield className="h-8 w-8" />
              </div>
           </div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-500">Counter Computer</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-500">Admin Counter</div>
           <CardTitle className="text-3xl font-extrabold tracking-tight text-slate-800">Admin Login</CardTitle>
         </CardHeader>
         <CardContent>
